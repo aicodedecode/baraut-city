@@ -24,26 +24,27 @@ jobs:
         run: |
           if [ -d .bparts ]; then
             set -e
-            while IFS='|' read -r name dest; do
-              mkdir -p "$(dirname "$dest")"
-              base64 -d ".bparts/$name" > "$dest"
-            done <<'MAP'
-            index.html|index.html
-            hark.css|hark.css
-            README.md|README.md
-            LICENSE-three.txt|LICENSE-three.txt
-            three.module.js|vendor/three.module.js
-            GLTFLoader.js|vendor/jsm/loaders/GLTFLoader.js
-            BufferGeometryUtils.js|vendor/jsm/utils/BufferGeometryUtils.js
-            SkeletonUtils.js|vendor/jsm/utils/SkeletonUtils.js
-            vehicle-motorcycle|models/vehicle-motorcycle.glb
-            vehicle-truck-red|models/vehicle-truck-red.glb
-            vehicle-truck-yellow|models/vehicle-truck-yellow.glb
-            vehicle-truck-green|models/vehicle-truck-green.glb
-            Worker|models/Worker.glb
-            Suit|models/Suit.glb
-            Adventurer|models/Adventurer.glb
-            MAP
+            for pair in \
+              "index.html index.html" \
+              "hark.css hark.css" \
+              "README.md README.md" \
+              "LICENSE-three.txt LICENSE-three.txt" \
+              "three.module.js vendor/three.module.js" \
+              "GLTFLoader.js vendor/jsm/loaders/GLTFLoader.js" \
+              "BufferGeometryUtils.js vendor/jsm/utils/BufferGeometryUtils.js" \
+              "SkeletonUtils.js vendor/jsm/utils/SkeletonUtils.js" \
+              "vehicle-motorcycle models/vehicle-motorcycle.glb" \
+              "vehicle-truck-red models/vehicle-truck-red.glb" \
+              "vehicle-truck-yellow models/vehicle-truck-yellow.glb" \
+              "vehicle-truck-green models/vehicle-truck-green.glb" \
+              "Worker models/Worker.glb" \
+              "Suit models/Suit.glb" \
+              "Adventurer models/Adventurer.glb"
+            do
+              set -- $pair
+              mkdir -p "$(dirname "$2")"
+              base64 -d ".bparts/$1" > "$2"
+            done
             sha256sum index.html models/*.glb vendor/three.module.js
             rm -rf .bparts
             git config user.name "github-actions[bot]"
