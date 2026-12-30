@@ -1624,7 +1624,7 @@ try {
   }
   function bdSetCops(n) {
     while (BDS.cops.length < n) {
-      const a = Math.random() * Math.PI * 2, d = rr(90, 150);
+      const a = Math.random() * Math.PI * 2, d = rr(95, 150);
       const rp = nearestRoadPoint(P.x + Math.sin(a) * d, P.z + Math.cos(a) * d, ["tru", "sec", "ter", "res"]) || { x: P.x + Math.sin(a) * d, z: P.z + Math.cos(a) * d };
       const c = bdCopMesh(); c.g.position.set(rp.x, 0, rp.z); scene.add(c.g);
       BDS.cops.push({ m: c.g, bl: c.bl, br: c.br, x: rp.x, z: rp.z, h: 0, v: 0 });
@@ -1647,7 +1647,7 @@ try {
     BDS.hitCool = 0.42; bdKnock(best, false);
   }
   function bdBusted() {
-    const fine = Math.min(Math.round(BDS.cash), 150 * Math.max(1, BDS.wanted));
+    const fine = Math.min(Math.round(BDS.cash), Math.min(5000, Math.round(300 + BDS.cash * 0.02)));
     BDS.cash -= fine; BDS.wanted = 0; BDS.bustT = 0; bdSetCops(0);
     if (BDS.job) { BDS.job = null; BDS.t = null; G.jobState = "pickup"; pickTarget(); }
     bdSave(); spawnAll();
@@ -1694,7 +1694,7 @@ try {
   function bdBuy(i) {
     const p = BD_PROPS[i]; if (!p || p.own) return;
     if (BDS.cash < p.price) { toast("Short on cash", "₹" + Math.max(0, p.price - Math.round(BDS.cash)).toLocaleString("en-IN") + " more needed"); sfx("fail"); return; }
-    BDS.cash -= p.price; p.own = true; bdSave(); bdRenderPhone(); toast("Bought: " + p.name, "Pays ₹120 every 90 seconds"); sfx("cash");
+    BDS.cash -= p.price; p.own = true; bdSave(); bdRenderPhone(); toast("Bought: " + p.name, "Pays ₹" + Math.round(p.price / 75) + " every 90 seconds"); sfx("cash");
   }
   function bdNearBuy() {
     const S = cur(); let best = -1, bdd = 16;
@@ -1724,7 +1724,7 @@ try {
     if (!BDS.inited) return;
     const S = cur(), spd = MODE === "foot" ? Math.abs(C.v) : Math.abs(P.v);
     BDS.incT += dt;
-    if (BDS.incT > 90) { BDS.incT = 0; let n = 0; BD_PROPS.forEach((p) => { if (p.own) n++; }); if (n) { BDS.cash += 120 * n; bdSave(); } }
+    if (BDS.incT > 90) { BDS.incT = 0; let n = 0, inc = 0; BD_PROPS.forEach((p) => { if (p.own) { n++; inc += Math.round(p.price / 75); } }); if (n) { BDS.cash += inc; bdSave(); } }
     if (BDS.heistCool > 0) BDS.heistCool -= dt;
     if (BDS.hitCool > 0) BDS.hitCool -= dt;
     if (BDS.job && (!TARGET || TARGET !== BDS.t)) setTarget(BDS.t);
