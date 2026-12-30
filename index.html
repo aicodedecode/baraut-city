@@ -111,6 +111,13 @@
       .x-phone__item span { font: var(--type-caption); opacity: 0.8; }
       .x-phone__btn { margin-top: 6px; align-self: flex-start; font: var(--type-caption); font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; color: #1b1208; background: linear-gradient(90deg, #ffb238, #ff7a1a); border: 0; border-radius: 999px; padding: 6px 14px; cursor: pointer; }
       .x-phone__sub { font: var(--type-caption); opacity: 0.7; margin: 4px 0; }
+      .x-map { position: absolute; inset: 0; z-index: 70; display: flex; flex-direction: column; background: rgba(12,9,6,0.86); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+      .x-map__bar { display: flex; align-items: center; gap: 12px; padding: 12px 16px; color: #fff; }
+      .x-map__bar b { font: var(--type-label); font-weight: 700; }
+      .x-map__bar span { font: var(--type-caption); opacity: 0.72; flex: 1; }
+      .x-map__btn, .x-map__x { font: 600 13px "Geist", sans-serif; color: #fff; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,230,200,0.25); border-radius: 999px; padding: 8px 14px; cursor: pointer; }
+      .x-map__x { width: 34px; height: 34px; padding: 0; border-radius: 50%; font-size: 16px; flex: none; }
+      #x-mapcv { flex: 1; width: 100%; touch-action: none; cursor: crosshair; }
     </style>
   </head>
   <body>
@@ -132,7 +139,7 @@
         <button class="x-btn" id="x-phonebtn" type="button">Phone · P</button>
       </div>
       <div class="x-combo" id="x-combo">UP-17 COMBO x2</div>
-          <div class="x-wanted" id="x-wanted"></div>       <div class="x-rob" id="x-rob"></div>       <div class="x-wpn" id="x-wpn"></div>       <div class="x-xhair" id="x-xhair"></div>
+          <div class="x-wanted" id="x-wanted"></div>       <div class="x-rob" id="x-rob"></div>       <div class="x-rob" id="x-dest" style="bottom: 84px"></div>       <div class="x-wpn" id="x-wpn"></div>       <div class="x-xhair" id="x-xhair"></div>
       <div class="x-phone" id="x-phone" hidden>
         <div class="x-phone__tabs">
           <button class="x-phone__tab x-on" data-t="jobs" type="button">Jobs</button>
@@ -157,6 +164,7 @@
                 <div class="x-howto__row"><span>Right mouse / E (hold)</span><span>aim</span></div>
                 <div class="x-howto__row"><span>Left mouse</span><span>shoot or punch. Near a register or ATM: smash it</span></div>
                 <div class="x-howto__row"><span>R</span><span>reload</span></div>
+                <div class="x-howto__row"><span>Q</span><span>take cover (A / D along it; aim to pop out; Q again to leave)</span></div>
                 <div class="x-howto__row"><span>Tab / 1-9</span><span>weapons</span></div>
                 <div class="x-howto__row"><span>Alt (hold)</span><span>switch character (1-3 or click)</span></div>
                 <div class="x-howto__row"><span>F</span><span>get on or off the bike or car</span></div>
@@ -178,7 +186,7 @@
                 <div class="x-howto__row"><span>P</span><span>phone: jobs, bank, heat</span></div>
                 <div class="x-howto__row"><span>N</span><span>map zoom</span></div>
                 <div class="x-howto__row"><span>R</span><span>respawn</span></div>
-                <div class="x-howto__row"><span>M</span><span>mute</span></div>
+                <div class="x-howto__row"><span>M / Esc</span><span>pause map: set a destination</span></div>
                 <div class="x-howto__row"><span>F1</span><span>this panel</span></div>
               </section>
             </div>
@@ -189,6 +197,10 @@
             <div class="x-howto__top"><b id="x-wheeltitle">Weapons</b><button class="x-howto__x" id="x-wheelclose" type="button" aria-label="Close">×</button></div>
             <div id="x-wheelbody"></div>
           </div>
+        </div>
+                <div class="x-map" id="x-bdmap" hidden>
+          <div class="x-map__bar"><b>Baraut City</b><span>tap a marker to set a destination · drag to pan · wheel to zoom</span><button class="x-map__btn" id="x-mapclear" type="button">Clear route</button><button class="x-map__x" id="x-mapclose" type="button" aria-label="Close">×</button></div>
+          <canvas id="x-mapcv"></canvas>
         </div>
         <div class="x-toast" id="x-toast"></div>
       <div class="x-panel x-dash">
@@ -225,7 +237,7 @@
         <div class="x-chars" id="x-chars"></div>
          <button class="x-btn x-go" id="x-go" type="button" style="background:#ffb238">Start exploring</button>
          <button class="x-btn" id="x-howtostart" type="button">How to play</button>
-        <p class="x-help" id="x-help">WASD move (mouse look) · Shift sprint · Caps Lock walk · Space jump · C sneak · F get on / off · Left click fire / punch · Right click or E (hold) aim · R reload · Tab / 1-9 weapons · hold Alt character · P phone · B buy · H horn · wheel zoom · F1 help</p>
+        <p class="x-help" id="x-help">WASD move (mouse look) · Shift sprint · Caps Lock walk · Space jump · C sneak · F get on / off · Left click fire / punch · Right click or E (hold) aim · R reload · Tab / 1-9 weapons · hold Alt character · P phone · M / Esc map · Q cover · B buy · H horn · wheel zoom · F1 help</p>
         <p class="x-cred">Map data © OpenStreetMap contributors (ODbL) · Three.js (MIT) · Characters: Quaternius (CC0) · Vehicles: Kenney (CC0)</p>
       </div>
     </div>
@@ -1067,7 +1079,9 @@ try {
   // ---------- input ----------
   const K = {};
   const keymap = { KeyW: "gas", ArrowUp: "gas", KeyS: "brake", ArrowDown: "brake", KeyA: "left", ArrowLeft: "left", KeyD: "right", ArrowRight: "right", Space: "drift", ShiftLeft: "boost", ShiftRight: "boost", KeyH: "horn", KeyC: "sneak", CapsLock: "walk" };
-  addEventListener("keydown", (e) => { const k = keymap[e.code]; if (k) { if (k === "horn" && !K.horn) hornPress(); K[k] = true; e.preventDefault(); } if (e.code === "KeyR" && G.running && MODE === "foot") bdReload(); if (e.code === "KeyM") toggleMute(); initAudio(); });
+  var BDPMAP = { open: false, zoom: 1, px: 0, pz: 0, drag: null, dest: null };
+  var BDCOV = null;
+  addEventListener("keydown", (e) => { if (BDPMAP.open) { if (e.code === "KeyM" || e.code === "Escape") bdMapClose(); return; } const k = keymap[e.code]; if (k) { if (k === "horn" && !K.horn) hornPress(); K[k] = true; e.preventDefault(); } if (e.code === "KeyR" && G.running && MODE === "foot") bdReload(); if (e.code === "KeyM") { if (G.running) bdMapOpen(); } else if (e.code === "Escape") { if (G.running && $("x-howto").hidden && $("x-phone").hidden) bdMapOpen(); } else if (e.code === "KeyQ" && G.running && MODE === "foot") { if (BDCOV) BDCOV = null; else bdCoverEnter(); } initAudio(); });
   addEventListener("keyup", (e) => { const k = keymap[e.code]; if (k) K[k] = false; });
   addEventListener("blur", () => { for (const k in K) K[k] = false; });
   document.querySelectorAll(".x-key").forEach((el) => {
@@ -1369,18 +1383,108 @@ try {
     const toM = (x, z) => [150 + (x - P.x) * s * zoom, 150 + (z - P.z) * s * zoom];
     LMS.forEach((l) => { const [x, y] = toM(l.x, l.z); if (x < -10 || x > 310 || y < -10 || y > 310) return; g.fillStyle = "#c58bff"; g.beginPath(); g.arc(x, y, 5, 0, TAU); g.fill(); });
     if (BDS.inited) bdMini(g, toM);
+    if (BDPMAP.dest) { const [ax2, ay2] = toM(P.x, P.z), [bx2, by2] = toM(BDPMAP.dest.x, BDPMAP.dest.z); g.lineCap = "round"; g.strokeStyle = "rgba(255,47,158,0.35)"; g.lineWidth = 9; g.beginPath(); g.moveTo(ax2, ay2); g.lineTo(bx2, by2); g.stroke(); g.strokeStyle = "#ff2f9e"; g.lineWidth = 3; g.stroke(); g.fillStyle = "#ff2f9e"; g.beginPath(); g.arc(bx2, by2, 6, 0, TAU); g.fill(); g.strokeStyle = "#fff"; g.lineWidth = 2; g.stroke(); }
     if (TARGET) { let [x, y] = toM(TARGET.x, TARGET.z); const dx = x - 150, dy = y - 150, d = Math.hypot(dx, dy); if (d > 130) { x = 150 + dx / d * 130; y = 150 + dy / d * 130; }
       g.fillStyle = G.jobState === "pickup" ? "#4fd0ff" : "#ffb238"; g.beginPath(); g.arc(x, y, 9, 0, TAU); g.fill(); g.strokeStyle = "#fff"; g.lineWidth = 3; g.stroke(); }
     g.translate(150, 150); g.rotate(-P.h + Math.PI); g.fillStyle = "#ff4a3a"; g.beginPath(); g.moveTo(0, -14); g.lineTo(9, 10); g.lineTo(0, 5); g.lineTo(-9, 10); g.closePath(); g.fill(); g.strokeStyle = "#fff"; g.lineWidth = 2; g.stroke();
     g.restore();
   }
+
+  // ================= BD COVER (BayDay: Q take cover) =================
+  function bdCoverFind() {
+    let best = null, bd0 = 2.6;
+    for (const b of COLL) {
+      if (Math.max(b.hx, b.hz) < 0.9) continue;
+      if (Math.abs(b.x - C.x) > 12 || Math.abs(b.z - C.z) > 12) continue;
+      const dx = C.x - b.x, dz = C.z - b.z;
+      const lx = dx * b.c - dz * b.s, lz = dx * b.s + dz * b.c;
+      let px2, pz2, lnxx, lnzz, ext;
+      if (Math.abs(lx) / (b.hx || 1e-6) > Math.abs(lz) / (b.hz || 1e-6)) { const sg = Math.sign(lx) || 1; px2 = b.hx * sg; pz2 = clamp(lz, -(b.hz - 0.7), b.hz - 0.7); lnxx = sg; lnzz = 0; ext = Math.max(0, b.hz - 0.7); }
+      else { const sg = Math.sign(lz) || 1; pz2 = b.hz * sg; px2 = clamp(lx, -(b.hx - 0.7), b.hx - 0.7); lnxx = 0; lnzz = sg; ext = Math.max(0, b.hx - 0.7); }
+      const fcx = b.x + px2 * b.c + pz2 * b.s, fcz = b.z - px2 * b.s + pz2 * b.c;
+      const d = Math.hypot(fcx - C.x, fcz - C.z);
+      if (d < bd0) { bd0 = d; const nx = lnxx * b.c + lnzz * b.s, nz = -lnxx * b.s + lnzz * b.c; best = { fcx, fcz, nx, nz, tx: -nz, tz: nx, ext }; }
+    }
+    return best;
+  }
+  function bdCoverEnter() {
+    const f = bdCoverFind();
+    if (!f) { toast("No cover", "Stand beside a wall or building and press Q"); return; }
+    BDCOV = { ...f, along: 0, peek: 0 };
+    C.v = 0; toast("In cover", "A / D slide along it · aim to pop out · Q to leave");
+  }
+  function bdCoverStep(dt) {
+    const s = (K.right ? 1 : 0) - (K.left ? 1 : 0);
+    BDCOV.along = clamp(BDCOV.along + s * 1.9 * dt, -BDCOV.ext, BDCOV.ext);
+    BDCOV.peek += ((BDCAM.aim ? 1 : 0) - BDCOV.peek) * Math.min(1, dt * 9);
+    const tCam = (camera.position.x - BDCOV.fcx) * BDCOV.tx + (camera.position.z - BDCOV.fcz) * BDCOV.tz;
+    const side = Math.sign(tCam) || 1;
+    const a2 = clamp(BDCOV.along + BDCOV.peek * side * Math.min(1.2, Math.max(0.3, BDCOV.ext)), -BDCOV.ext - 0.4, BDCOV.ext + 0.4);
+    C.x = BDCOV.fcx + BDCOV.tx * a2 + BDCOV.nx * (0.55 - BDCOV.peek * 0.3);
+    C.z = BDCOV.fcz + BDCOV.tz * a2 + BDCOV.nz * (0.55 - BDCOV.peek * 0.3);
+    C.h = Math.atan2(-BDCOV.nx, -BDCOV.nz); C.v = 0;
+    const ps = collide(C.x, C.z, 0.35); if (ps.hit) { C.x += ps.x; C.z += ps.z; }
+    C.x = clamp(C.x, BND[0], BND[1]); C.z = clamp(C.z, BND[2], BND[3]);
+    if (C.y > 0 || C.vy) { C.vy -= 15 * dt; C.y += C.vy * dt; if (C.y <= 0) { C.y = 0; C.vy = 0; } }
+    if (PLAYER) playAnim(PLAYER, "Idle");
+  }
+
+  // ================= BD PAUSE MAP (BayDay: M / Esc, select a destination) =================
+  function bdMapPois() {
+    const out = [];
+    LMS.forEach((l) => out.push({ name: l.name.replace(/ \(.*\)/, ""), x: l.x, z: l.z, col: "#8b6cd9" }));
+    BD_PROPS.forEach((p) => out.push({ name: p.name + (p.own ? " · owned" : ""), x: p.x, z: p.z, col: p.own ? "#6fd38a" : "#ffb238" }));
+    BD_ROB.forEach((t) => out.push({ name: t.name, x: t.x, z: t.z, col: t.kind === "atm" ? "#4fd0ff" : "#ff9d2e" }));
+    if (TARGET) out.push({ name: (G.jobState === "pickup" ? "Pickup: " : "Drop-off: ") + TARGET.name, x: TARGET.x, z: TARGET.z, col: G.jobState === "pickup" ? "#4fd0ff" : "#ffb238" });
+    return out;
+  }
+  function bdMapDraw() {
+    const cv = $("x-mapcv"); if (!cv || !BDPMAP.open) return;
+    const dpr = Math.min(2, window.devicePixelRatio || 1), w = cv.clientWidth || 300, h = cv.clientHeight || 300;
+    if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+    const g = cv.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const s = Math.min(w, h) / 1500 * BDPMAP.zoom;
+    g.fillStyle = "#d9d3dc"; g.fillRect(0, 0, w, h);
+    g.save(); g.translate(w / 2 - BDPMAP.px * s, h / 2 - BDPMAP.pz * s); g.scale(s, s);
+    g.drawImage(MM.c, -MM.ext, -MM.ext, MM.ext * 2, MM.ext * 2);
+    g.fillStyle = "#c3b8cc"; g.strokeStyle = "rgba(90,80,100,0.5)"; g.lineWidth = 1 / s;
+    for (const b of COLL) { if (b.hx < 0.9 || b.hz < 0.9) continue; g.save(); g.translate(b.x, b.z); g.transform(b.c, -b.s, b.s, b.c, 0, 0); g.fillRect(-b.hx, -b.hz, b.hx * 2, b.hz * 2); g.strokeRect(-b.hx, -b.hz, b.hx * 2, b.hz * 2); g.restore(); }
+    if (BDPMAP.dest) { g.lineCap = "round"; g.strokeStyle = "rgba(255,47,158,0.35)"; g.lineWidth = 8; g.beginPath(); g.moveTo(P.x, P.z); g.lineTo(BDPMAP.dest.x, BDPMAP.dest.z); g.stroke(); g.strokeStyle = "#ff2f9e"; g.lineWidth = 3; g.stroke(); }
+    for (const d2 of BDS.drops || []) { g.fillStyle = "#4caf50"; g.beginPath(); g.arc(d2.x, d2.z, 4, 0, TAU); g.fill(); }
+    for (const c of BDS.cops) { g.fillStyle = "#ff3b4f"; g.beginPath(); g.arc(c.x, c.z, 5, 0, TAU); g.fill(); }
+    g.restore();
+    const toP = (x, z) => [w / 2 + (x - BDPMAP.px) * s, h / 2 + (z - BDPMAP.pz) * s];
+    g.font = "600 12px Geist, sans-serif"; g.textAlign = "center";
+    for (const p of bdMapPois()) { const [x, y] = toP(p.x, p.z); if (x < -60 || x > w + 60 || y < -60 || y > h + 60) continue; g.fillStyle = p.col; g.beginPath(); g.arc(x, y, 7, 0, TAU); g.fill(); g.strokeStyle = "#fff"; g.lineWidth = 2; g.stroke(); g.lineWidth = 3; g.strokeStyle = "rgba(255,255,255,0.85)"; g.strokeText(p.name, x, y - 12); g.fillStyle = "#3a3340"; g.fillText(p.name, x, y - 12); }
+    const [axp, ayp] = toP(P.x, P.z); g.save(); g.translate(axp, ayp); g.rotate(Math.PI - P.h); g.fillStyle = "#ff4a3a"; g.beginPath(); g.moveTo(0, -12); g.lineTo(8, 9); g.lineTo(0, 4); g.lineTo(-8, 9); g.closePath(); g.fill(); g.strokeStyle = "#fff"; g.lineWidth = 2; g.stroke(); g.restore();
+  }
+  function bdMapOpen() { if (!G.running || BDPMAP.open) return; BDPMAP.open = true; BDPMAP.px = P.x; BDPMAP.pz = P.z; BDPMAP.zoom = 1; $("x-bdmap").hidden = false; try { document.exitPointerLock(); } catch (e2) {} }
+  function bdMapClose() { if (!BDPMAP.open) return; BDPMAP.open = false; BDPMAP.drag = null; $("x-bdmap").hidden = true; }
+  {
+    const mc = $("x-mapcv");
+    mc.addEventListener("pointerdown", (e) => { BDPMAP.drag = { x: e.clientX, y: e.clientY, id: e.pointerId, moved: false }; try { mc.setPointerCapture(e.pointerId); } catch (e2) {} });
+    mc.addEventListener("pointermove", (e) => { if (!BDPMAP.drag || BDPMAP.drag.id !== e.pointerId) return; const dx = e.clientX - BDPMAP.drag.x, dy = e.clientY - BDPMAP.drag.y; BDPMAP.drag.x = e.clientX; BDPMAP.drag.y = e.clientY; if (Math.abs(dx) + Math.abs(dy) > 4) BDPMAP.drag.moved = true; const s = Math.min(mc.clientWidth, mc.clientHeight) / 1500 * BDPMAP.zoom; BDPMAP.px -= dx / s; BDPMAP.pz -= dy / s; });
+    mc.addEventListener("pointerup", (e) => { if (!BDPMAP.drag || BDPMAP.drag.id !== e.pointerId) return; const wasDrag = BDPMAP.drag.moved; BDPMAP.drag = null; if (wasDrag) return;
+      const r = mc.getBoundingClientRect(), s = Math.min(r.width, r.height) / 1500 * BDPMAP.zoom;
+      const wx = BDPMAP.px + (e.clientX - r.left - r.width / 2) / s, wz = BDPMAP.pz + (e.clientY - r.top - r.height / 2) / s;
+      let best = null, bd0 = 26 / s;
+      for (const p of bdMapPois()) { const d = Math.hypot(p.x - wx, p.z - wz); if (d < bd0) { bd0 = d; best = p; } }
+      BDPMAP.dest = best ? { name: best.name, x: best.x, z: best.z } : { name: "Waypoint", x: wx, z: wz };
+      toast("Destination set", BDPMAP.dest.name + " · " + Math.round(Math.hypot(BDPMAP.dest.x - P.x, BDPMAP.dest.z - P.z)) + " m away");
+    });
+    mc.addEventListener("wheel", (e) => { e.preventDefault(); e.stopPropagation(); BDPMAP.zoom = clamp(BDPMAP.zoom * Math.exp(clamp(e.deltaY, -240, 240) * -0.0022), 0.6, 6); }, { passive: false });
+    $("x-mapclose").addEventListener("click", bdMapClose);
+    $("x-mapclear").addEventListener("click", () => { BDPMAP.dest = null; });
+  }
   let hudT = 0;
+  let bdDestTxt = "";
   function stepHud(dt) {
     hudT -= dt; if (hudT > 0) return; hudT = 1 / 15;
     drawDial(); drawMini();
     $("x-rpm").style.width = Math.round(P.rpm * 100) + "%"; $("x-boost").style.width = Math.round(P.boost * 100) + "%";
     $("x-gear").textContent = P.v < -0.3 ? "R" : P.gear ? "G" + P.gear : "N";
     $("x-score").textContent = G.score.toLocaleString("en-IN");
+    const dp = $("x-dest"); if (dp) { const t = BDPMAP.dest ? "→ " + BDPMAP.dest.name + " · " + Math.round(Math.hypot(BDPMAP.dest.x - P.x, BDPMAP.dest.z - P.z)) + " m" : ""; if (t !== bdDestTxt) { bdDestTxt = t; dp.textContent = t; dp.classList.toggle("x-on", !!t); } }
     if (TARGET) {
       $("x-jobk").textContent = G.jobState === "pickup" ? "PICKUP" : "DROP-OFF";
       $("x-jobt").textContent = TARGET.name;
@@ -1509,7 +1613,7 @@ try {
   function toggleVehicle() {
     if (!G.running) return;
     if (MODE === "foot") { const k = nearVeh(); if (!k) { toast("Nothing to ride here", "Walk up to the bike or car, then press F"); return; } MODE = k; BK = k === "bike" ? BIKE_BK : CAR_BK; stateFrom(VEH[k]); if (PLAYER) PLAYER.root.visible = false; sfx("ding"); }
-    else { if (Math.abs(P.v) > 4) { toast("Slow down", "Stop before getting off"); return; } stateTo(VEH[MODE]); const side = MODE === "car" ? 2.0 : 1.2; C.x = P.x + Math.cos(P.h) * side; C.z = P.z - Math.sin(P.h) * side; C.h = P.h; C.v = 0; MODE = "foot"; BDCAM.yaw = P.h; BDCAM.pitch = 0; if (PLAYER) PLAYER.root.visible = true; P.v = 0; }
+    else { if (Math.abs(P.v) > 4) { toast("Slow down", "Stop before getting off"); return; } BDCOV = null; stateTo(VEH[MODE]); const side = MODE === "car" ? 2.0 : 1.2; C.x = P.x + Math.cos(P.h) * side; C.z = P.z - Math.sin(P.h) * side; C.h = P.h; C.v = 0; MODE = "foot"; BDCAM.yaw = P.h; BDCAM.pitch = 0; if (PLAYER) PLAYER.root.visible = true; P.v = 0; }
     $("x-gear").textContent = MODE === "foot" ? "ON FOOT" : MODE.toUpperCase();
   }
   addEventListener("keydown", (e) => { if (e.code === "KeyF" || e.code === "Enter") { e.preventDefault(); toggleVehicle(); } if (e.code === "KeyN") { mapZoom = mapZoom > 0.5 ? 0.12 : 1.1; } });
@@ -1519,6 +1623,7 @@ try {
   // ---- walking
   function stepFoot(dt) {
     if (C.mdx === undefined) { C.mdx = Math.sin(C.h); C.mdz = Math.cos(C.h); }
+    if (BDCOV) { bdCoverStep(dt); return; }
     const cy0 = Math.atan2(C.x - camera.position.x, C.z - camera.position.z);
     const fx0 = Math.sin(cy0), fz0 = Math.cos(cy0), rx0 = -fz0, rz0 = fx0;
     const ix = (K.right ? 1 : 0) - (K.left ? 1 : 0), iz = (K.gas ? 1 : 0) - (K.brake ? 1 : 0);
@@ -1666,11 +1771,11 @@ try {
     if (IS_MOBILE && renderer.shadowMap.enabled) { slowFrames = dt > 1 / 40 ? slowFrames + 1 : Math.max(0, slowFrames - 1); if (slowFrames > 90) { renderer.shadowMap.enabled = false; sun.castShadow = false; scene.traverse((o) => { if (o.material) o.material.needsUpdate = true; }); } }
     acc += dt; let n = 0;
     while (acc >= DT && n < 6) {
-      if (G.running) { if (MODE === "foot") { stepFoot(DT); P.x = C.x; P.z = C.z; P.h = C.h; P.v = 0; P.u = 0; P.y = C.y || 0; } else { stepBike(DT); vehBump(); } } else { P.h += DT * 0.15; C.h = P.h; C.x = P.x; C.z = P.z; }
-      stepTraffic(DT); stepPeds(DT, time); stepGame(DT); acc -= DT; n++;
+      if (BDPMAP.open) { } else if (G.running) { if (MODE === "foot") { stepFoot(DT); P.x = C.x; P.z = C.z; P.h = C.h; P.v = 0; P.u = 0; P.y = C.y || 0; } else { stepBike(DT); vehBump(); } } else { P.h += DT * 0.15; C.h = P.h; C.x = P.x; C.z = P.z; }
+      if (!BDPMAP.open) { stepTraffic(DT); stepPeds(DT, time); stepGame(DT); } acc -= DT; n++;
     }
     if (n >= 6) acc = 0;
-    animTick(dt); syncBike(); stepCamera(dt, time); bdCamPost(); bdDayStep(dt); stepMarkers(dt, time); if (G.running) stepHud(dt); stepAudio();
+    animTick(dt); syncBike(); stepCamera(dt, time); bdCamPost(); if (!BDPMAP.open) bdDayStep(dt); stepMarkers(dt, time); if (G.running && !BDPMAP.open) stepHud(dt); stepAudio(); bdMapDraw();
     renderer.render(scene, camera);
   }
   requestAnimationFrame(frame);
@@ -1807,11 +1912,11 @@ try {
     if (si > 0) bdSetSkin(si);
     const cv = $("x-canvas");
     if (cv) {
-      cv.addEventListener("pointerdown", (e) => { if (e.button !== 0 || !G.running) return; BDCAM.drag = { x: e.clientX, y: e.clientY, id: e.pointerId, moved: false }; try { cv.setPointerCapture(e.pointerId); } catch (_) {} });
+      cv.addEventListener("pointerdown", (e) => { if (e.button !== 0 || !G.running || BDPMAP.open) return; BDCAM.drag = { x: e.clientX, y: e.clientY, id: e.pointerId, moved: false }; try { cv.setPointerCapture(e.pointerId); } catch (_) {} });
       cv.addEventListener("pointermove", (e) => { if (!BDCAM.drag || BDCAM.drag.id !== e.pointerId) return; const dx = e.clientX - BDCAM.drag.x, dy = e.clientY - BDCAM.drag.y; BDCAM.drag.x = e.clientX; BDCAM.drag.y = e.clientY; if (Math.abs(dx) + Math.abs(dy) > 3) BDCAM.drag.moved = true; BDCAM.yaw -= dx * 0.008; BDCAM.pitch = clamp(BDCAM.pitch + dy * 0.006, -0.12, 1.1); });
-      const end = (e) => { if (!BDCAM.drag || BDCAM.drag.id !== e.pointerId) return; if (!BDCAM.drag.moved && G.running && MODE === "foot") { if (BDS.wpn && BDS.wpn.cur !== "fist" && BDS.wpn.cur !== "knife") bdFire(); else K.hit = true; } BDCAM.drag = null; };
+      const end = (e) => { if (!BDCAM.drag || BDCAM.drag.id !== e.pointerId) return; if (!BDCAM.drag.moved && G.running && MODE === "foot" && !BDPMAP.open) { if (BDS.wpn && BDS.wpn.cur !== "fist" && BDS.wpn.cur !== "knife") bdFire(); else K.hit = true; } BDCAM.drag = null; };
       cv.addEventListener("pointerup", end); cv.addEventListener("pointercancel", end);
-      cv.addEventListener("wheel", (e) => { if (!G.running) return; e.preventDefault(); BDCAM.dist = clamp(BDCAM.dist * Math.exp(clamp(e.deltaY, -240, 240) * 0.0025), 0.5, 2.4); }, { passive: false });
+      cv.addEventListener("wheel", (e) => { if (!G.running || BDPMAP.open) return; e.preventDefault(); BDCAM.dist = clamp(BDCAM.dist * Math.exp(clamp(e.deltaY, -240, 240) * 0.0025), 0.5, 2.4); }, { passive: false });
       cv.addEventListener("contextmenu", (e) => e.preventDefault());
     }
     const openHelp = (v) => { const el = $("x-howto"); if (el) el.hidden = !v; };
@@ -1882,7 +1987,8 @@ try {
     const o0 = Math.max(2, Math.hypot(ox - C.x, oy - 1.3 - (C.y || 0), oz - C.z) + 0.6);
     const rc = new THREE.Raycaster(); rc.setFromCamera({ x: 0, y: 0 }, camera);
     const d = rc.ray.direction;
-    const sx = d.x + (Math.random() - 0.5) * w.spread * 2, sy = d.y + (Math.random() - 0.5) * w.spread * 2, sz = d.z + (Math.random() - 0.5) * w.spread * 2;
+    const sp2 = BDCOV && !BDCAM.aim ? w.spread * 2.4 : w.spread;
+    const sx = d.x + (Math.random() - 0.5) * sp2 * 2, sy = d.y + (Math.random() - 0.5) * sp2 * 2, sz = d.z + (Math.random() - 0.5) * sp2 * 2;
     const dl = Math.hypot(sx, sy, sz) || 1; const dx = sx / dl, dy = sy / dl, dz = sz / dl;
     let hit = w.range;
     for (let dd = o0; dd < w.range; dd += 2) { if (collide(ox + dx * dd, oz + dz * dd, 0.25).hit) { hit = dd; break; } }
@@ -1948,8 +2054,7 @@ try {
       if (e.code === "AltLeft" || e.code === "AltRight") { e.preventDefault(); if (!G.running) return; bdWheelMode = "char"; if (wl) { bdRenderChars(); wl.hidden = false; } return; }
       if (e.code === "KeyE" && G.running) { BDCAM.aim = true; return; }
       if (!G.running) return;
-      if (e.code === "KeyQ" && MODE === "foot") { e.preventDefault(); bdWpnCycle(); }
-      if (e.code === "Tab") { e.preventDefault(); if (wl) { bdWheelMode = "wpn"; const tt = $("x-wheeltitle"); if (tt) tt.textContent = "Weapons"; bdRenderWheel(); wl.hidden = !wl.hidden; } }
+        if (e.code === "Tab") { e.preventDefault(); if (wl) { bdWheelMode = "wpn"; const tt = $("x-wheeltitle"); if (tt) tt.textContent = "Weapons"; bdRenderWheel(); wl.hidden = !wl.hidden; } }
       if (e.code.startsWith("Digit")) { const n = +e.code.slice(5); if (!n) return; if (bdWheelMode === "char" || e.altKey) { if (MODE === "foot") bdSetSkin(n - 1); } else bdWpnSel(n); }
     });
     addEventListener("keyup", (e) => {
@@ -1957,10 +2062,10 @@ try {
       if (e.code === "KeyE") BDCAM.aim = false;
     });
     if (cv && !matchMedia("(pointer: coarse)").matches) {
-      cv.addEventListener("pointerdown", () => { if (G.running && document.pointerLockElement !== cv) { try { cv.requestPointerLock(); } catch (e2) {} } });
+      cv.addEventListener("pointerdown", () => { if (G.running && !BDPMAP.open && document.pointerLockElement !== cv) { try { cv.requestPointerLock(); } catch (e2) {} } });
       addEventListener("mousemove", (e) => { if (document.pointerLockElement !== cv) return; BDCAM.yaw -= e.movementX * 0.0026; BDCAM.pitch = clamp(BDCAM.pitch + e.movementY * 0.0022, -0.25, 1.15); });
     }
-    addEventListener("pointerdown", (e) => { if (e.button === 2 && G.running && MODE === "foot") BDCAM.aim = true; });
+    addEventListener("pointerdown", (e) => { if (e.button === 2 && G.running && MODE === "foot" && !BDPMAP.open) BDCAM.aim = true; });
     addEventListener("pointerup", (e) => { if (e.button === 2) BDCAM.aim = false; });
   }
   let bdWheelMode = "wpn";
