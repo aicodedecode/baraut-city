@@ -1635,16 +1635,16 @@ try {
     if (p.knock > 0) return;
     p.knock = 6; p.dodge = 0; sfx("thud", 8);
     BDS.cash += veh ? 25 : 15;
-    if (BDS.wanted < 3) BDS.wanted++;
+    if (BDS.wanted < 6) BDS.wanted++;
     BDS.evadeT = 0;
     if (veh) BDS.hitCool = 1.2;
   }
   function bdMelee() {
     if (MODE !== "foot" || BDS.hitCool > 0) return;
-    let best = null, bdd = 2.0;
+    let best = null, bdd = 1.35;
     for (const p of PEDS) { const d = Math.hypot(p.mesh.position.x - C.x, p.mesh.position.z - C.z); if (d < bdd) { bdd = d; best = p; } }
     if (!best) return;
-    BDS.hitCool = 0.8; bdKnock(best, false);
+    BDS.hitCool = 0.42; bdKnock(best, false);
   }
   function bdBusted() {
     const fine = Math.min(Math.round(BDS.cash), 150 * Math.max(1, BDS.wanted));
@@ -1749,7 +1749,7 @@ try {
     }
     for (const p of PEDS) { if (p.knock > 0) { p.knock -= dt; p.mesh.rotation.z = 1.45; p.mesh.position.y = 0.12; if (p.knock <= 0) p.mesh.rotation.z = 0; } }
     if (BDS.wanted > 0) {
-      bdSetCops(Math.min(BDS.wanted, 3));
+      bdSetCops(Math.min(BDS.wanted, 4));
       let nd = 1e9;
       for (const c of BDS.cops) {
         const dx = S.x - c.x, dz = S.z - c.z, d = Math.hypot(dx, dz) || 0.01;
