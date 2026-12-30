@@ -31,10 +31,11 @@ jobs:
               "models___Worker.glb models/Worker.glb" \
               "models___Suit.glb models/Suit.glb" \
               "models___Adventurer.glb models/Adventurer.glb" \
-              "models___motorcycle.glb models/motorcycle.glb" \
-              "models___truck_red.glb models/truck_red.glb" \
-              "models___truck_yellow.glb models/truck_yellow.glb" \
-              "models___truck_green.glb models/truck_green.glb"
+              "models___vehicle-motorcycle.glb models/vehicle-motorcycle.glb" \
+              "models___vehicle-truck_red.glb models/vehicle-truck-red.glb" \
+              "models___vehicle-truck_yellow.glb models/vehicle-truck-yellow.glb" \
+              "models___vehicle-truck_green.glb models/vehicle-truck-green.glb" \
+              "models___Textures___colormap.png models/Textures/colormap.png"
             do
               set -- $pair
               if [ -f ".bparts/$1" ]; then
@@ -46,7 +47,7 @@ jobs:
               python3 .bparts/bd-apply.py
             fi
             if [ -f .bparts/APPLIED ]; then
-              sha256sum index.html
+              sha256sum index.html models/Textures/colormap.png
               rm -rf .bparts
               git config user.name "github-actions[bot]"
               git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
