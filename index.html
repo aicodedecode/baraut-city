@@ -83,7 +83,7 @@
         .x-combo { top: auto; bottom: 236px; font: var(--type-heading); font-weight: 600; }
       }
       .x-wanted { position: absolute; left: 50%; top: 68px; transform: translateX(-50%); font: 600 22px "Geist Mono", monospace; color: #ff5a5a; letter-spacing: 0.35em; text-shadow: 0 2px 12px rgba(0,0,0,0.6); opacity: 0; transition: opacity 0.2s; }
-      .x-wanted.x-on { opacity: 1; }
+      .x-wanted.x-on { opacity: 1; }       .x-rob { position: absolute; left: 50%; bottom: 128px; transform: translateX(-50%); font: 600 15px "Geist Mono", monospace; color: #ffd9a0; background: rgba(24,16,9,0.72); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border: 1px solid rgba(255,230,200,0.22); border-radius: 999px; padding: 8px 16px; opacity: 0; transition: opacity 0.2s; pointer-events: none; white-space: nowrap; }       .x-rob.x-on { opacity: 1; }
       .x-phone { position: absolute; left: 14px; bottom: 224px; width: 300px; max-width: 88vw; max-height: 46vh; overflow: auto; pointer-events: auto; background: rgba(24,16,9,0.72); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border: 1px solid rgba(255,230,200,0.22); border-radius: 16px; padding: 10px 12px 12px; box-shadow: 0 10px 34px rgba(0,0,0,0.4); }
       .x-phone__tabs { display: flex; gap: 6px; align-items: center; margin-bottom: 8px; }
       .x-phone__tab { flex: 1; font: var(--type-caption); font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: rgba(255,255,255,0.65); background: rgba(255,255,255,0.07); border: 0; border-radius: 999px; padding: 7px 0; cursor: pointer; }
@@ -115,11 +115,11 @@
         <button class="x-btn" id="x-phonebtn" type="button">Phone · P</button>
       </div>
       <div class="x-combo" id="x-combo">UP-17 COMBO x2</div>
-          <div class="x-wanted" id="x-wanted"></div>
+          <div class="x-wanted" id="x-wanted"></div>       <div class="x-rob" id="x-rob"></div>
       <div class="x-phone" id="x-phone" hidden>
         <div class="x-phone__tabs">
           <button class="x-phone__tab x-on" data-t="jobs" type="button">Jobs</button>
-          <button class="x-phone__tab" data-t="bank" type="button">Bank</button>
+          <button class="x-phone__tab" data-t="bank" type="button">Bank</button>           <button class="x-phone__tab" data-t="heat" type="button">Heat</button>
           <button class="x-phone__x" id="x-phoneclose" type="button" aria-label="Close">×</button>
         </div>
         <div id="x-phonebody"></div>
@@ -1300,6 +1300,7 @@ try {
     g.drawImage(MM.c, (P.x + MM.ext) * s - half, (P.z + MM.ext) * s - half, half * 2, half * 2, 0, 0, W, W);
     const toM = (x, z) => [150 + (x - P.x) * s * zoom, 150 + (z - P.z) * s * zoom];
     LMS.forEach((l) => { const [x, y] = toM(l.x, l.z); if (x < -10 || x > 310 || y < -10 || y > 310) return; g.fillStyle = "#c58bff"; g.beginPath(); g.arc(x, y, 5, 0, TAU); g.fill(); });
+    if (BDS.inited) bdMini(g, toM);
     if (TARGET) { let [x, y] = toM(TARGET.x, TARGET.z); const dx = x - 150, dy = y - 150, d = Math.hypot(dx, dy); if (d > 130) { x = 150 + dx / d * 130; y = 150 + dy / d * 130; }
       g.fillStyle = G.jobState === "pickup" ? "#4fd0ff" : "#ffb238"; g.beginPath(); g.arc(x, y, 9, 0, TAU); g.fill(); g.strokeStyle = "#fff"; g.lineWidth = 3; g.stroke(); }
     g.translate(150, 150); g.rotate(-P.h + Math.PI); g.fillStyle = "#ff4a3a"; g.beginPath(); g.moveTo(0, -14); g.lineTo(9, 10); g.lineTo(0, 5); g.lineTo(-9, 10); g.closePath(); g.fill(); g.strokeStyle = "#fff"; g.lineWidth = 2; g.stroke();
@@ -1595,7 +1596,7 @@ try {
 
 
   // ================= BD LAYER: phone jobs, wanted cops, cash, property =================
-  const BDS = { inited: false, cash: 0, wanted: 0, cops: [], job: null, t: null, jobTitle: "", evadeT: 0, bustT: 0, sirenT: 0, hi: false, incT: 0, saveT: 0, heistCool: 0, heists: 0, offers: [], tab: "jobs", hitCool: 0, bank: null, safe: null };
+  const BDS = { inited: false, cash: 0, wanted: 0, cops: [], job: null, t: null, jobTitle: "", evadeT: 0, bustT: 0, sirenT: 0, hi: false, incT: 0, saveT: 0, heistCool: 0, heists: 0, offers: [], tab: "jobs", hitCool: 0, bank: null, safe: null, rob: {}, drops: [], smash: null };
   const BD_PROPS = [];
   { const PR = { hospital: 9000, college: 7000, station: 6000, busstand: 4500, market: 8000, temple: 3000, fuel: 5000, jain_temple: 3000 };
     LMS.forEach((l) => { const pr = PR[l.kind]; if (pr && BD_PROPS.length < 6) { const f = frontOf(l, 4); BD_PROPS.push({ name: l.name.replace(/ \(.*\)/, ""), x: f.x, z: f.z, price: pr, own: false }); } });
@@ -1604,8 +1605,84 @@ try {
     const bf = bl ? frontOf(bl, 5) : { x: TOWN.x, z: TOWN.z };
     BDS.bank = { x: bf.x, z: bf.z, name: "Baraut Bank" };
   }
-  function bdSave() { try { localStorage.setItem("baraut_city_v1", JSON.stringify({ cash: Math.round(BDS.cash), props: BD_PROPS.map((p, i) => (p.own ? i : -1)).filter((i) => i >= 0), heists: BDS.heists })); } catch (e) {} }
-  function bdLoad() { try { const d = JSON.parse(localStorage.getItem("baraut_city_v1") || "{}"); if (d.cash) BDS.cash = d.cash; (d.props || []).forEach((i) => { if (BD_PROPS[i]) BD_PROPS[i].own = true; }); if (d.heists) BDS.heists = d.heists; } catch (e) {} }
+  // ================= BD ROBBERY: registers, ATMs, cash drops (BayDay numbers) =================
+  const BD_ROB = [];
+  { const rk = ["market", "fuel", "busstand", "station"], ak = ["hospital", "college"];
+    rk.forEach((k) => { const l = LMS.find((x) => x.kind === k); if (l) { const f = frontOf(l, 2); BD_ROB.push({ id: "reg:" + k, kind: "reg", name: l.name.replace(/ \(.*\)/, ""), x: f.x, z: f.z }); } });
+    ak.forEach((k) => { const l = LMS.find((x) => x.kind === k); if (l) { const f = frontOf(l, 2); BD_ROB.push({ id: "atm:" + k, kind: "atm", name: l.name.replace(/ \(.*\)/, ""), x: f.x, z: f.z }); } });
+    const bl2 = LMS.find((l) => l.kind === "busstand") || LMS.find((l) => l.kind === "market");
+    if (bl2) { const f = frontOf(bl2, 8); BD_ROB.push({ id: "atm:bank", kind: "atm", name: "Baraut Bank ATM", x: f.x, z: f.z }); }
+  }
+  function bdRobSave() { const o = {}, now = Date.now(); for (const k in BDS.rob) if (BDS.rob[k] > now) o[k] = BDS.rob[k]; return o; }
+  function bdRobNear() {
+    const S = cur(); let best = null, bd = 2.5;
+    for (const t of BD_ROB) { const d = Math.hypot(t.x - S.x, t.z - S.z); if (d < bd) { bd = d; best = t; } }
+    return best;
+  }
+  function bdRobRoll() {
+    const r = Math.random();
+    if (r < 0.05) { BDS.wanted = Math.min(6, BDS.wanted + 1); BDS.evadeT = 0; toast("The clerk fought back", "Heat rises. Finish the job."); sfx("fail"); }
+    else if (r < 0.525) toast("The clerk handed over the drawer", "No alarm raised");
+    else { BDS.wanted = Math.min(6, BDS.wanted + 1); BDS.evadeT = 0; toast("The register tripped an alarm", "Cops called"); sfx("fail"); }
+  }
+  function bdDropCash(x, z, amount, name) {
+    const g = new THREE.Group();
+    for (let i = 0; i < 3; i++) { const b = bdBox(0.5, 0.14, 0.34, i === 1 ? "#2f8f52" : "#3fae6a", 0, 0.08 + i * 0.16, 0, false); b.rotation.y = i * 0.5; g.add(b); }
+    g.position.set(x, 0, z); scene.add(g);
+    BDS.drops.push({ x, z, amount, born: Date.now(), m: g, name: name || "" });
+    toast("Cash on the ground", "\u20b9" + amount.toLocaleString("en-IN") + " \u00b7 walk over it. Gone in 150 s");
+  }
+  function bdSmash(t) {
+    if (Date.now() < (BDS.rob[t.id] || 0)) { sfx("fail"); return; }
+    if (!BDS.smash || BDS.smash.id !== t.id) { BDS.smash = { id: t.id, kind: t.kind, n: 0 }; if (t.kind === "reg") bdRobRoll(); }
+    BDS.smash.n++; sfx("thud", 8);
+    const need = t.kind === "atm" ? 50 : 3;
+    if (BDS.smash.n >= need) {
+      const lo = t.kind === "atm" ? 1000 : 350, hi = t.kind === "atm" ? 12000 : 650;
+      const take = lo + Math.floor(Math.random() * (hi - lo + 1));
+      bdDropCash(t.x, t.z, take, t.name);
+      BDS.rob[t.id] = Date.now() + 2880e3; BDS.smash = null;
+      if (t.kind === "atm") { BDS.wanted = 1 + Math.min(4, Math.max(0, Math.floor(((take - 1000) / 11000) * 5))); BDS.evadeT = 0; toast("The ATM gave up", "\u20b9" + take.toLocaleString("en-IN") + " down. " + BDS.wanted + " star heat"); }
+    }
+  }
+  const bdBox = (w, h, d, c, x, y, z, lit) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), lit ? new THREE.MeshLambertMaterial({ color: c }) : new THREE.MeshBasicMaterial({ color: c })); m.position.set(x, y, z); m.castShadow = !!lit; return m; };
+  function bdRobMeshes() {
+    for (const t of BD_ROB) {
+      const g = new THREE.Group();
+      if (t.kind === "atm") { g.add(bdBox(0.8, 1.4, 0.55, "#2a2f3a", 0, 0.7, 0, true)); g.add(bdBox(0.56, 0.42, 0.08, "#7fd0ff", 0, 1.0, 0.26, false)); }
+      else { g.add(bdBox(1.3, 0.95, 0.75, "#6b5138", 0, 0.475, 0, true)); g.add(bdBox(0.42, 0.32, 0.4, "#d8c9a3", 0, 1.1, 0, true)); }
+      g.position.set(t.x, 0, t.z); scene.add(g); t.m = g;
+    }
+  }
+  let bdRobTxt = "";
+  function bdRobTick(dt) {
+    const S = cur();
+    if (BDS.smash) { const t = BD_ROB.find((r) => r.id === BDS.smash.id); if (!t || Math.hypot(t.x - S.x, t.z - S.z) > 4) BDS.smash = null; }
+    for (let i = BDS.drops.length - 1; i >= 0; i--) {
+      const d = BDS.drops[i], age = (Date.now() - d.born) / 1000;
+      if (age > 150) { scene.remove(d.m); BDS.drops.splice(i, 1); continue; }
+      d.m.position.y = 0.25 + Math.sin(performance.now() * 0.004 + i) * 0.08; d.m.rotation.y += dt * 1.2;
+      if (Math.hypot(d.x - S.x, d.z - S.z) < 2.5) { BDS.cash += d.amount; toast("+" + d.amount.toLocaleString("en-IN"), "Collected" + (d.name ? " \u00b7 " + d.name : "")); sfx("cash"); scene.remove(d.m); BDS.drops.splice(i, 1); bdSave(); }
+    }
+    const el = $("x-rob"); if (!el) return;
+    let best = null, bd = 6;
+    if (MODE === "foot") for (const t of BD_ROB) { const d2 = Math.hypot(t.x - S.x, t.z - S.z); if (d2 < bd) { bd = d2; best = t; } }
+    let txt = "";
+    if (best) {
+      const left = Math.max(0, (BDS.rob[best.id] || 0) - Date.now());
+      if (left > 0) txt = "Cooled off \u00b7 back in " + Math.ceil(left / 60000) + " min";
+      else if (BDS.smash && BDS.smash.id === best.id) txt = (best.kind === "atm" ? "ATM " + BDS.smash.n + "/50" : "Register " + BDS.smash.n + "/3") + " \u00b7 keep hitting X";
+      else txt = best.kind === "atm" ? "Smash the ATM (X) \u00b7 \u20b91,000-12,000" : "Smash the register (X) \u00b7 \u20b9350-650";
+    }
+    if (txt !== bdRobTxt) { bdRobTxt = txt; el.textContent = txt; el.classList.toggle("x-on", !!txt); }
+  }
+  function bdMini(g, toM) {
+    for (const t of BD_ROB) { const q = toM(t.x, t.z); if (q[0] < -10 || q[0] > 310 || q[1] < -10 || q[1] > 310) continue; g.fillStyle = t.kind === "atm" ? "#4fa0ff" : "#ffb238"; g.beginPath(); g.arc(q[0], q[1], 4.5, 0, TAU); g.fill(); }
+    for (const d of BDS.drops) { const q = toM(d.x, d.z); g.fillStyle = "#6fd38a"; g.beginPath(); g.arc(q[0], q[1], 5, 0, TAU); g.fill(); g.strokeStyle = "#fff"; g.lineWidth = 1.5; g.stroke(); }
+    for (const c of BDS.cops) { const q = toM(c.x, c.z); g.fillStyle = "#ff4a3a"; g.beginPath(); g.arc(q[0], q[1], 4, 0, TAU); g.fill(); }
+  }
+  function bdSave() { try { localStorage.setItem("baraut_city_v1", JSON.stringify({ cash: Math.round(BDS.cash), props: BD_PROPS.map((p, i) => (p.own ? i : -1)).filter((i) => i >= 0), heists: BDS.heists, rob: bdRobSave() })); } catch (e) {} }
+  function bdLoad() { try { const d = JSON.parse(localStorage.getItem("baraut_city_v1") || "{}"); if (d.cash) BDS.cash = d.cash; (d.props || []).forEach((i) => { if (BD_PROPS[i]) BD_PROPS[i].own = true; }); if (d.heists) BDS.heists = d.heists; if (d.rob) BDS.rob = d.rob; } catch (e) {} }
   function bdCopMesh() {
     let g;
     if (HAS_GLB && GLB["vehicle-truck-red"]) {
@@ -1641,6 +1718,8 @@ try {
   }
   function bdMelee() {
     if (MODE !== "foot" || BDS.hitCool > 0) return;
+    const rt = bdRobNear();
+    if (rt) { BDS.hitCool = 0.42; bdSmash(rt); return; }
     let best = null, bdd = 1.35;
     for (const p of PEDS) { const d = Math.hypot(p.mesh.position.x - C.x, p.mesh.position.z - C.z); if (d < bdd) { bdd = d; best = p; } }
     if (!best) return;
@@ -1676,8 +1755,15 @@ try {
       BDS.offers = bdOffers();
       if (!BDS.offers.length) h += "<p class='x-phone__sub'>No work right now. The bank is cooling off.</p>";
       BDS.offers.forEach((o, i) => { h += "<div class='x-phone__item'><b>" + o.title + "</b><span>" + o.sub + "</span>" + (BDS.job ? "" : "<button class='x-phone__btn' data-acc='" + i + "'>Take it</button>") + "</div>"; });
+    } else if (BDS.tab === "heat") {
+      h += "<p class='x-phone__sub'>Wanted: " + BDS.wanted + " of 6. Registers pay ₹350-650 in 3 hits. ATMs hold ₹1,000-12,000 in 50 hits. Heat drops when no cop sees you for 18 s past 130 m.</p>";
+      BD_ROB.forEach((t) => {
+        const left = Math.max(0, (BDS.rob[t.id] || 0) - Date.now());
+        const st = left > 0 ? "Back in " + Math.ceil(left / 60000) + " min" : "Ready · " + (t.kind === "atm" ? "₹1,000-12,000" : "₹350-650");
+        h += "<div class='x-phone__item'><b>" + t.name + "</b><span>" + (t.kind === "atm" ? "ATM" : "Register") + " · " + st + "</span></div>";
+      });
     } else {
-      h += "<p class='x-phone__sub'>Property pays ₹120 every 90 seconds. Buy near the building with B.</p>";
+      h += "<p class='x-phone__sub'>Property pays about 1.3% of its price every 90 seconds. Buy near the building with B.</p>";
       BD_PROPS.forEach((p, i) => { h += "<div class='x-phone__item'><b>" + p.name + "</b><span>" + (p.own ? "Owned · earning" : "₹" + p.price.toLocaleString("en-IN")) + "</span>" + (p.own ? "" : "<button class='x-phone__btn' data-buy='" + i + "'>Buy</button>") + "</div>"; });
       h += "<p class='x-phone__sub'>Heists done: " + BDS.heists + " · Cash: ₹" + Math.round(BDS.cash).toLocaleString("en-IN") + "</p>";
     }
@@ -1707,6 +1793,7 @@ try {
     if (BDS.inited) return;
     BDS.inited = true;
     bdLoad();
+    bdRobMeshes();
     BDS.safe = { x: P.x, z: P.z, name: "Safehouse" };
     const pb = $("x-phonebtn"); if (pb) pb.addEventListener("click", () => { initAudio(); bdPhone(); });
     const pc = $("x-phoneclose"); if (pc) pc.addEventListener("click", () => bdPhone(false));
@@ -1727,6 +1814,7 @@ try {
     if (BDS.incT > 90) { BDS.incT = 0; let n = 0, inc = 0; BD_PROPS.forEach((p) => { if (p.own) { n++; inc += Math.round(p.price / 75); } }); if (n) { BDS.cash += inc; bdSave(); } }
     if (BDS.heistCool > 0) BDS.heistCool -= dt;
     if (BDS.hitCool > 0) BDS.hitCool -= dt;
+    bdRobTick(dt);
     if (BDS.job && (!TARGET || TARGET !== BDS.t)) setTarget(BDS.t);
     if (BDS.job) {
       const d = Math.hypot(BDS.t.x - S.x, BDS.t.z - S.z);
