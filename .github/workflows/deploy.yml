@@ -1,1 +1,67 @@
-LOAD_FROM_WORKSPACE_PLACEHOLDER2
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Assemble build files from base64 parts
+        run: |
+          if [ -d .bparts ]; then
+            set -e
+            for pair in \
+              "index.html index.html" \
+              "vendor___three.module.js vendor/three.module.js" \
+              "models___Worker.glb models/Worker.glb" \
+              "models___Suit.glb models/Suit.glb" \
+              "models___Adventurer.glb models/Adventurer.glb" \
+              "models___motorcycle.glb models/motorcycle.glb" \
+              "models___truck_red.glb models/truck_red.glb" \
+              "models___truck_yellow.glb models/truck_yellow.glb" \
+              "models___truck_green.glb models/truck_green.glb"
+            do
+              set -- $pair
+              if [ -f ".bparts/$1" ]; then
+                mkdir -p "$(dirname "$2")"
+                base64 -d ".bparts/$1" > "$2"
+              fi
+            done
+            if [ -f .bparts/bd-apply.py ]; then
+              python3 .bparts/bd-apply.py
+            fi
+            sha256sum index.html
+            rm -rf .bparts
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add -A
+            git commit -m "Assemble build files from parts" || echo "nothing to commit"
+            git push || echo "push skipped"
+          fi
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: '.'
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
