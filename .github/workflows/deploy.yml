@@ -45,13 +45,15 @@ jobs:
             if [ -f .bparts/bd-apply.py ]; then
               python3 .bparts/bd-apply.py
             fi
-            sha256sum index.html
-            rm -rf .bparts
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add -A
-            git commit -m "Assemble build files from parts" || echo "nothing to commit"
-            git push || echo "push skipped"
+            if [ -f .bparts/APPLIED ]; then
+              sha256sum index.html
+              rm -rf .bparts
+              git config user.name "github-actions[bot]"
+              git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+              git add -A
+              git commit -m "Assemble build files from parts" || echo "nothing to commit"
+              git push || echo "push skipped"
+            fi
           fi
 
       - name: Setup Pages
